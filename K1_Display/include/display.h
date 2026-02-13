@@ -136,6 +136,29 @@ extern "C"{
 #define BRAKE_ERR		4U
 #define ALL_ERRS		5U
 
+//NEW VALUES
+
+//Battery Inner Filling
+#define BATTERY_FILL_HEIGHT 429
+#define BATTERY_FILL_MAX_HEIGHT 67
+
+//Battery Outer Border
+#define BORDER_THICKNESS 					5
+#define VERTICAL_BATTERY_BORDER_POSITION	750
+#define LOWER_VERTICAL_BATTERY_BORDER		430
+#define UPPER_VERTICAL_BATTERY_BORDER		60
+#define HORIZONTAL_BATTERY_BORDER_Y			60
+#define HORIZONTAL_BATTERY_BORDER			755
+#define HORIZONTAL_BATTERY_BORDER_END		800
+
+//Motor Temperature
+#define MOTOR_LIMITED_TEMP					60U
+
+
+
+
+
+
 /*==================================================================================================
 *                                             ENUMS
 ==================================================================================================*/
@@ -163,7 +186,8 @@ void DashboardTest(uint8 address);
 void DashboardInit(void);
 void DashboardUpdate(uint32 speed, uint32 power, uint32 battery_voltage, uint32 battery_percent, uint32 battery_temp, uint32 inverter_temp, uint32 brake, uint32 acceleration, boolean BSPD, uint8 witness);
 void DashboardWitnesses(volatile uint8 address);
-
+void newDashboardTest(void);
+void newDashboardUpdate(uint8 Battery_Percentage, uint16 Motor_Temperature);
 #ifdef __cplusplus
 }
 #endif

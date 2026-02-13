@@ -46,7 +46,8 @@ extern "C" {
 ==================================================================================================*/
 uint32 battery_percent = 0, speed = 0, power = 0, inverter_temp = 0, battery_voltage = 0, battery_temp = 0, brake = 0, acceleration = 0;
 bool isWriting = false;
-uint32 index = 0;
+uint8 Battery_Percentage = 0;
+uint16 Motor_Temperature = 0, Cell_Voltage = 0, Cell_Temperature = 0, Total_Current = 0;
 /*==================================================================================================
  *                                   LOCAL FUNCTION PROTOTYPES
 ==================================================================================================*/
@@ -169,67 +170,419 @@ void SoundTest(void){
 	}
 }
 
-void DashboardWitnesses(volatile uint8 address){
-	if(rd8(REG_DLSWAP) == 0){
-		wr32(RAM_DL + (index+=4), save_context());
-		if(address == 15)
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(250, 120, 0));
-		}
-		/*else
+void newDashboardTest(){
+	volatile uint32 delay = 35000;
+	while(delay--);
+	newDashboardUpdate(Battery_Percentage, Motor_Temperature);
+	Battery_Percentage++;
+	Motor_Temperature++;
+	Battery_Percentage %= 101;
+	Motor_Temperature %= 100;
+}
+
+void newDashboardUpdate(uint8 Battery_Percentage, uint16 Motor_Temperature){
+	uint32 index = 0;
+	uint8 Red, Green, Blue = 0;
+	volatile uint32 Height_Offset, Width_Offset;
+
+	if(Battery_Percentage > 100U)
 	{
+		Battery_Percentage = 100U;
+	}
+
+	if(Motor_Temperature > 99U)
+	{
+		Motor_Temperature = 99U;
+	}
+
+	if(rd8(REG_DLSWAP) == 0){
+		wr32(RAM_DL + (index+=4), clear(1, 1, 1));
+		wr32(RAM_DL + (index+=4), vertex_format(0));
+
+		wr32(RAM_DL + (index+=4), color_rgb(80, 80, 80)); //start of Upper Indicator Space
+		wr32(RAM_DL + (index+=4), begin(RECTS));
+
+		wr32(RAM_DL + (index+=4), vertex2f(100, 45));
+		wr32(RAM_DL + (index+=4), vertex2f(700, 50));
+
+		wr32(RAM_DL + (index+=4), line_width(60));
+		wr32(RAM_DL + (index+=4), begin(LINES));
+		//Diagonal ends
+		wr32(RAM_DL + (index+=4), vertex2f(100, 45));
+		wr32(RAM_DL + (index+=4), vertex2f(50, 0));
+		wr32(RAM_DL + (index+=4), vertex2f(700, 45));
+		wr32(RAM_DL + (index+=4), vertex2f(750, 0));
+		//Vertical upper indicators
+		wr32(RAM_DL + (index+=4), line_width(64));
+		wr32(RAM_DL + (index+=4), vertex2f(400, 0));
+		wr32(RAM_DL + (index+=4), vertex2f(400, 45));
+		wr32(RAM_DL + (index+=4), vertex2f(255, 0));
+		wr32(RAM_DL + (index+=4), vertex2f(255, 45));
+		wr32(RAM_DL + (index+=4), vertex2f(540, 0));
+		wr32(RAM_DL + (index+=4), vertex2f(540, 45));
+		//Middle indicators
+		wr32(RAM_DL + (index+=4), vertex2f(0, 150));
+
+		//Battery percentage bar
+		wr32(RAM_DL + (index+=4), line_width(16));
+		wr32(RAM_DL + (index+=4), begin(RECTS));
+		wr32(RAM_DL + (index+=4), vertex2f(HORIZONTAL_BATTERY_BORDER, LOWER_VERTICAL_BATTERY_BORDER));
+		wr32(RAM_DL + (index+=4), vertex2f(HORIZONTAL_BATTERY_BORDER + BORDER_THICKNESS, UPPER_VERTICAL_BATTERY_BORDER));
+		wr32(RAM_DL + (index+=4), vertex2f(HORIZONTAL_BATTERY_BORDER + BORDER_THICKNESS, HORIZONTAL_BATTERY_BORDER_Y));
+		wr32(RAM_DL + (index+=4), vertex2f(HORIZONTAL_BATTERY_BORDER_END, HORIZONTAL_BATTERY_BORDER_Y + BORDER_THICKNESS));
+
+		//Warning lights space
+		wr32(RAM_DL + (index+=4), begin(RECTS));
+		wr32(RAM_DL + (index+=4), vertex2f(200, 81));
+		wr32(RAM_DL + (index+=4), vertex2f(600, 85));
+		wr32(RAM_DL + (index+=4), vertex2f(200, 84));
+		wr32(RAM_DL + (index+=4), vertex2f(205, 50));
+		wr32(RAM_DL + (index+=4), vertex2f(600, 84));
+		wr32(RAM_DL + (index+=4), vertex2f(595, 50));
+
+		//Witnesses boxes
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(250, 120, 0));
+		wr32(RAM_DL + (index+=4), begin(RECTS));
+		wr32(RAM_DL + (index+=4), vertex2f(210, 55));
+		wr32(RAM_DL + (index+=4), vertex2f(299, 76));
+		wr32(RAM_DL + (index+=4), vertex2f(304, 55));
+		wr32(RAM_DL + (index+=4), vertex2f(400, 76));
+		wr32(RAM_DL + (index+=4), vertex2f(405, 55));
+		wr32(RAM_DL + (index+=4), vertex2f(495, 76));
+		wr32(RAM_DL + (index+=4), vertex2f(500, 55));
+		wr32(RAM_DL + (index+=4), vertex2f(590, 76));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//Witnesses text
+		wr32(RAM_DL + (index+=4), save_context());
 		wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
-	}*/
-		wr32(RAM_DL + (index+=4), begin(RECTS));
-		wr32(RAM_DL + (index+=4), vertex2f(210, 60));
-		wr32(RAM_DL + (index+=4), vertex2f(299, 81));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+
+		wr32(RAM_DL + (index+=4), vertex2ii(210, 55, 23, 'I'));
+		wr32(RAM_DL + (index+=4), vertex2ii(215, 55, 23, 'N'));
+		wr32(RAM_DL + (index+=4), vertex2ii(228, 55, 23, 'V'));
+		wr32(RAM_DL + (index+=4), vertex2ii(240, 55, 23, 'E'));
+		wr32(RAM_DL + (index+=4), vertex2ii(252, 55, 23, 'R'));
+		wr32(RAM_DL + (index+=4), vertex2ii(264, 55, 23, 'T'));
+		wr32(RAM_DL + (index+=4), vertex2ii(274, 55, 23, 'E'));
+		wr32(RAM_DL + (index+=4), vertex2ii(286, 55, 23, 'R'));
+
+		wr32(RAM_DL + (index+=4), vertex2ii(311, 55, 23, 'B'));
+		wr32(RAM_DL + (index+=4), vertex2ii(324, 55, 23, 'A'));
+		wr32(RAM_DL + (index+=4), vertex2ii(334, 55, 23, 'T'));
+		wr32(RAM_DL + (index+=4), vertex2ii(345, 55, 23, 'T'));
+		wr32(RAM_DL + (index+=4), vertex2ii(355, 55, 23, 'E'));
+		wr32(RAM_DL + (index+=4), vertex2ii(367, 55, 23, 'R'));
+		wr32(RAM_DL + (index+=4), vertex2ii(380, 55, 23, 'Y'));
+
+		wr32(RAM_DL + (index+=4), vertex2ii(420, 55, 23, 'A'));
+		wr32(RAM_DL + (index+=4), vertex2ii(432, 55, 23, 'C'));
+		wr32(RAM_DL + (index+=4), vertex2ii(445, 55, 23, 'C'));
+		wr32(RAM_DL + (index+=4), vertex2ii(457, 55, 23, 'E'));
+		wr32(RAM_DL + (index+=4), vertex2ii(469, 55, 23, 'L'));
+
+		wr32(RAM_DL + (index+=4), vertex_translate_x(407*16));
+		wr32(RAM_DL + (index+=4), vertex2ii(106, 55, 23, 'B'));
+		wr32(RAM_DL + (index+=4), vertex2ii(119, 55, 23, 'R'));
+		wr32(RAM_DL + (index+=4), vertex2ii(132, 55, 23, 'A'));
+		wr32(RAM_DL + (index+=4), vertex2ii(143, 55, 23, 'K'));
+		wr32(RAM_DL + (index+=4), vertex2ii(155, 55, 23, 'E'));
+		wr32(RAM_DL + (index+=4), vertex_translate_x(0));
 		wr32(RAM_DL + (index+=4), restore_context());
 
-		//BATTERY STATUS
+		//Text for pedals & time
 		wr32(RAM_DL + (index+=4), save_context());
-		if(address == 19)
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(250, 120, 0));
-		}
-		else
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
-		}
-		wr32(RAM_DL + (index+=4), begin(RECTS));
-		wr32(RAM_DL + (index+=4), vertex2f(304, 60));
-		wr32(RAM_DL + (index+=4), vertex2f(400, 81));
+		wr32(RAM_DL + (index+=4), color_rgb(250, 200, 0));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+
+		wr32(RAM_DL + (index+=4), vertex2ii(410, 1, 31, 'A'));
+		wr32(RAM_DL + (index+=4), vertex2ii(435, 1, 31, 'C'));
+		wr32(RAM_DL + (index+=4), vertex2ii(460, 1, 31, 'C'));
+		wr32(RAM_DL + (index+=4), vertex2ii(485, 1, 31, 'E'));
+		wr32(RAM_DL + (index+=4), vertex2ii(510, 1, 31, 'L'));
+
+		wr32(RAM_DL + (index+=4), vertex2ii(265, 1, 31, 'B'));
+		wr32(RAM_DL + (index+=4), vertex2ii(290, 1, 31, 'R'));
+		wr32(RAM_DL + (index+=4), vertex2ii(315, 1, 31, 'A'));
+		wr32(RAM_DL + (index+=4), vertex2ii(340, 1, 31, 'K'));
+		wr32(RAM_DL + (index+=4), vertex2ii(365, 1, 31, 'E'));
+
 		wr32(RAM_DL + (index+=4), restore_context());
 
-		//ACCELERATION STATUS
+		//Speedometer: Design
+
+		//Outer ring
 		wr32(RAM_DL + (index+=4), save_context());
-		if(address == 26)
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(250, 120, 0));
-		}
-		else
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
-		}
-		wr32(RAM_DL + (index+=4), begin(RECTS));
-		wr32(RAM_DL + (index+=4), vertex2f(405, 60));
-		wr32(RAM_DL + (index+=4), vertex2f(495, 81));
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), point_size(180*16));
+		wr32(RAM_DL + (index+=4), begin(POINTS));
+		wr32(RAM_DL + (index+=4), vertex2f(220, 290));
+		wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
+		wr32(RAM_DL + (index+=4), point_size(180*16 - 3*16*2));
+		wr32(RAM_DL + (index+=4), vertex2f(220, 290));
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), point_size(130*16));
+		wr32(RAM_DL + (index+=4), vertex2f(220, 290));
+		wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
+		wr32(RAM_DL + (index+=4), point_size(130*16 - 2*16*2));
+		wr32(RAM_DL + (index+=4), vertex2f(220, 290));
 		wr32(RAM_DL + (index+=4), restore_context());
 
-		//BRAKE STATUS
+		//Speedometer delimiter
 		wr32(RAM_DL + (index+=4), save_context());
-		if(address == 29)
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(250, 120, 0));
-		}
-		else
-		{
-			wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
-		}
-		wr32(RAM_DL + (index+=4), begin(RECTS));
-		wr32(RAM_DL + (index+=4), vertex2f(500, 60));
-		wr32(RAM_DL + (index+=4), vertex2f(590, 81));
+		wr32(RAM_DL + (index+=4), color_rgb(0, 0, 0));
+		wr32(RAM_DL + (index+=4), begin(EDGE_STRIP_B));
+		wr32(RAM_DL + (index+=4), vertex2f(0, 380));
+		wr32(RAM_DL + (index+=4), vertex2f(220, 330));
+		wr32(RAM_DL + (index+=4), vertex2f(440, 380));
 		wr32(RAM_DL + (index+=4), restore_context());
-		wr8(REG_DLSWAP,DLSWAP_FRAME);
+
+		//Inner Text
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), bitmap_handle(31));
+		wr32(RAM_DL + (index+=4), bitmap_size(0, 0, 0, 100, 160));
+		wr32(RAM_DL + (index+=4), bitmap_transform_a(64));
+		wr32(RAM_DL + (index+=4), bitmap_transform_e(64));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+		wr32(RAM_DL + (index+=4), vertex2ii(130, 170, 31, '8'));
+		wr32(RAM_DL + (index+=4), vertex2ii(217, 170, 31, '4'));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//Lower Text
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), bitmap_handle(31));
+		wr32(RAM_DL + (index+=4), bitmap_transform_a(200));
+		wr32(RAM_DL + (index+=4), bitmap_transform_e(256));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+		wr32(RAM_DL + (index+=4), vertex2ii(157, 326, 31, 'k'));
+		wr32(RAM_DL + (index+=4), vertex2ii(185, 326, 31, 'm'));
+		wr32(RAM_DL + (index+=4), vertex2ii(230, 326, 31, '/'));
+		wr32(RAM_DL + (index+=4), vertex2ii(251, 326, 31, 'h'));
+
+		//Speedometer dash lines
+		wr32(RAM_DL + (index+=4), begin(LINES));
+		wr32(RAM_DL + (index+=4), line_width(25));
+		wr32(RAM_DL + (index+=4), vertex2f(221, 115));
+		wr32(RAM_DL + (index+=4), vertex2f(221, 125));
+		wr32(RAM_DL + (index+=4), vertex2f(145, 130));
+		wr32(RAM_DL + (index+=4), vertex2f(150, 140));
+		wr32(RAM_DL + (index+=4), vertex2f(90, 175));
+		wr32(RAM_DL + (index+=4), vertex2f(96, 180));
+		wr32(RAM_DL + (index+=4), vertex2f(65, 234));
+		wr32(RAM_DL + (index+=4), vertex2f(56, 230));
+		wr32(RAM_DL + (index+=4), vertex2f(45, 295));
+		wr32(RAM_DL + (index+=4), vertex2f(54, 295));
+		wr32(RAM_DL + (index+=4), vertex2f(60, 365));
+		wr32(RAM_DL + (index+=4), vertex2f(70, 360));
+		wr32(RAM_DL + (index+=4), vertex2f(297, 130));
+		wr32(RAM_DL + (index+=4), vertex2f(292, 140));
+		wr32(RAM_DL + (index+=4), vertex2f(352, 175));
+		wr32(RAM_DL + (index+=4), vertex2f(346, 180));
+		wr32(RAM_DL + (index+=4), vertex2f(388, 230));
+		wr32(RAM_DL + (index+=4), vertex2f(376, 235));
+		wr32(RAM_DL + (index+=4), vertex2f(397, 295));
+		wr32(RAM_DL + (index+=4), vertex2f(386, 295));
+		wr32(RAM_DL + (index+=4), vertex2f(380, 365));
+		wr32(RAM_DL + (index+=4), vertex2f(371, 360));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//Lower borders
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(80, 80, 80));
+		wr32(RAM_DL + (index+=4), begin(RECTS));
+		wr32(RAM_DL + (index+=4), vertex2f(0, 430));
+		wr32(RAM_DL + (index+=4), vertex2f(800, 435));
+		wr32(RAM_DL + (index+=4), line_width(48));
+		wr32(RAM_DL + (index+=4), begin(LINES));
+		wr32(RAM_DL + (index+=4), vertex2f(300, 435));
+		wr32(RAM_DL + (index+=4), vertex2f(300, 480));
+		wr32(RAM_DL + (index+=4), vertex2f(500, 435));
+		wr32(RAM_DL + (index+=4), vertex2f(500, 480));
+		wr32(RAM_DL + (index+=4), line_width(64));
+		//Data underline
+		wr32(RAM_DL + (index+=4), begin(LINE_STRIP));
+		wr32(RAM_DL + (index+=4), vertex2f(750, 335));
+		wr32(RAM_DL + (index+=4), vertex2f(700, 290));
+		wr32(RAM_DL + (index+=4), vertex2f(480, 290));
+		//Data underline
+		wr32(RAM_DL + (index+=4), begin(LINE_STRIP));
+		wr32(RAM_DL + (index+=4), vertex2f(750, 235));
+		wr32(RAM_DL + (index+=4), vertex2f(700, 190));
+		wr32(RAM_DL + (index+=4), vertex2f(450, 190));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+		wr32(RAM_DL + (index+=4), bitmap_transform_a(110));
+		wr32(RAM_DL + (index+=4), bitmap_transform_e(110));
+		wr32(RAM_DL + (index+=4), vertex2ii(460, 90, 31, '4'));
+		wr32(RAM_DL + (index+=4), vertex2ii(480, 192, 31, '4'));
+		wr32(RAM_DL + (index+=4), vertex2ii(500, 290, 31, '2'));
+		wr32(RAM_DL + (index+=4), vertex_translate_x(8250));
+		wr32(RAM_DL + (index+=4), vertex2ii(0, 90, 31, '.'));
+		wr32(RAM_DL + (index+=4), vertex2ii(20, 90, 31, '1'));
+		wr32(RAM_DL + (index+=4), vertex2ii(70, 90, 31, '5'));
+		wr32(RAM_DL + (index+=4), vertex2ii(135, 90, 31, 'V'));
+		wr32(RAM_DL + (index+=4), vertex2ii(20, 192, 31, '7'));
+		wr32(RAM_DL + (index+=4), vertex2ii(60, 192, 31, '.'));
+		wr32(RAM_DL + (index+=4), vertex2ii(80, 192, 31, '3'));
+		wr32(RAM_DL + (index+=4), vertex2ii(150, 192, 31, 'C'));
+		wr32(RAM_DL + (index+=4), vertex2ii(40, 290, 31, '0'));
+		wr32(RAM_DL + (index+=4), vertex2ii(90, 290, 31, '3'));
+		wr32(RAM_DL + (index+=4), vertex2ii(150, 290, 31, 'A'));
+		wr32(RAM_DL + (index+=4), vertex_translate_x(0));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//Bar color
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(255, 0, 0));
+		wr32(RAM_DL + (index+=4), begin(RECTS));
+
+		wr32(RAM_DL + (index+=4), vertex2f(251, 43));
+		wr32(RAM_DL + (index+=4), vertex2f(144, 0));
+
+		wr32(RAM_DL + (index+=4), vertex2f(0, 480));
+		wr32(RAM_DL + (index+=4), vertex2f(180, 437));
+
+		wr32(RAM_DL + (index+=4), color_rgb(0, 225, 0));
+		wr32(RAM_DL + (index+=4), vertex2f(650, 43));
+		wr32(RAM_DL + (index+=4), vertex2f(544, 0));
+
+		//Calculation for the Battery bar
+		Height_Offset = (429 - 67) * (100U - Battery_Percentage) / 100U;
+		//Battery percentage fill
+
+		if(Battery_Percentage <= 50U)
+		{
+			Green = 255U * Battery_Percentage / 50U;
+			Red = 255U;
+		}
+		else if(Battery_Percentage >= 50U)
+		{
+			Red = 255U * (100 - Battery_Percentage) / 50U;
+			Green = 255U;
+		}
+
+		wr32(RAM_DL + (index+=4), color_rgb(Red, Green, Blue));
+		wr32(RAM_DL + (index+=4), vertex2f(HORIZONTAL_BATTERY_BORDER_END, BATTERY_FILL_HEIGHT));
+		wr32(RAM_DL + (index+=4), vertex2f(HORIZONTAL_BATTERY_BORDER_END-38, BATTERY_FILL_MAX_HEIGHT + Height_Offset));
+
+		//Calculation for Motor Bar
+
+		if(Motor_Temperature <= MOTOR_LIMITED_TEMP){
+			Width_Offset = (Motor_Temperature * (800 - 504)) / 60U;
+		}
+		else{
+			Width_Offset = 296;
+		}
+
+		if(Motor_Temperature <= MOTOR_LIMITED_TEMP){
+			Red = 120 + Motor_Temperature * 2;
+			Green = 250 - Motor_Temperature * 3;
+			Blue = 50;
+		}
+
+		else if(Motor_Temperature > MOTOR_LIMITED_TEMP){
+			Red = 240 + Motor_Temperature / 10;
+			Green = 70 - Motor_Temperature / 6;
+			Blue = 50;
+		}
+		wr32(RAM_DL + (index+=4), color_rgb(Red, Green, Blue));				//50, 255, 150
+		wr32(RAM_DL + (index+=4), vertex2f(800, 480));
+		wr32(RAM_DL + (index+=4), vertex2f(800 - Width_Offset, 437));
+
+
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//Time text
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(250, 200, 0));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+		wr32(RAM_DL + (index+=4), vertex2ii(327, 435, 31, '0'));
+		wr32(RAM_DL + (index+=4), vertex2ii(347, 435, 31, '1'));
+		wr32(RAM_DL + (index+=4), vertex2ii(367, 435, 31, ':'));
+		wr32(RAM_DL + (index+=4), vertex2ii(377, 435, 31, '0'));
+		wr32(RAM_DL + (index+=4), vertex2ii(399, 435, 31, '5'));
+		wr32(RAM_DL + (index+=4), vertex2ii(422, 435, 31, ':'));
+		wr32(RAM_DL + (index+=4), vertex2ii(433, 435, 31, '2'));
+		wr32(RAM_DL + (index+=4), vertex2ii(456, 435, 31, '4'));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//cursor
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), line_width(48));
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), begin(LINES));
+		wr32(RAM_DL + (index+=4), vertex2f(259, 166));
+		wr32(RAM_DL + (index+=4), vertex2f(274, 125));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		//Bars text
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), begin(BITMAPS));
+		wr32(RAM_DL + (index+=4), vertex2ii(55, 391, 30, 'I'));
+		wr32(RAM_DL + (index+=4), vertex2ii(65, 391, 30, 'n'));
+		wr32(RAM_DL + (index+=4), vertex2ii(82, 391, 30, 'v'));
+		wr32(RAM_DL + (index+=4), vertex2ii(98, 391, 30, 'e'));
+		wr32(RAM_DL + (index+=4), vertex2ii(115, 391, 30, 'r'));
+		wr32(RAM_DL + (index+=4), vertex2ii(127, 391, 30, 't'));
+		wr32(RAM_DL + (index+=4), vertex2ii(140, 391, 30, 'e'));
+		wr32(RAM_DL + (index+=4), vertex2ii(157, 391, 30, 'r'));
+		wr32(RAM_DL + (index+=4), vertex2ii(170, 391, 30, ':'));
+		wr32(RAM_DL + (index+=4), vertex2ii(181, 391, 30, '5'));
+		wr32(RAM_DL + (index+=4), vertex2ii(198, 391, 30, '7'));
+		wr32(RAM_DL + (index+=4), vertex2ii(213, 391, 30, '.'));
+		wr32(RAM_DL + (index+=4), vertex2ii(220, 391, 30, '4'));
+		wr32(RAM_DL + (index+=4), vertex2ii(240, 391, 26, 'o'));
+		wr32(RAM_DL + (index+=4), vertex2ii(246, 391, 30, 'C'));
+
+		wr32(RAM_DL + (index+=4), vertex_translate_x(8600));
+		wr32(RAM_DL + (index+=4), vertex2ii(12, 391, 30, 'M'));
+		wr32(RAM_DL + (index+=4), vertex2ii(40, 391, 30, 'o'));
+		wr32(RAM_DL + (index+=4), vertex2ii(58, 391, 30, 't'));
+		wr32(RAM_DL + (index+=4), vertex2ii(71, 391, 30, 'o'));
+		wr32(RAM_DL + (index+=4), vertex2ii(90, 391, 30, 'r'));
+		wr32(RAM_DL + (index+=4), vertex2ii(103, 391, 30, ':'));
+		//Dynamic Motor Temperature
+		if(Motor_Temperature >=10U){
+			wr32(RAM_DL + (index+=4), vertex2ii(114, 391, 30, (Motor_Temperature / 10U) + '0'));
+		}
+		wr32(RAM_DL + (index+=4), vertex2ii(131, 391, 30, (Motor_Temperature % 10) + '0'));
+		wr32(RAM_DL + (index+=4), vertex2ii(149, 391, 26, 'o'));
+		wr32(RAM_DL + (index+=4), vertex2ii(156, 391, 30, 'C'));
+		//Dynamic Battery percentage
+		if(Battery_Percentage >= 100U){
+			wr32(RAM_DL + (index+=4), vertex2ii(190, 24, 30, (Battery_Percentage / 100U) + '0'));
+		}
+
+		if(Battery_Percentage >= 10U){
+			wr32(RAM_DL + (index+=4), vertex2ii(205, 24, 30, ((Battery_Percentage / 10U) % 10) + '0'));
+		}
+		//end
+
+		wr32(RAM_DL + (index+=4), vertex2ii(221, 24, 30, ((Battery_Percentage % 10) + '0')));
+		wr32(RAM_DL + (index+=4), vertex2ii(239, 24, 30, '%'));
+		//Celsius indicator for cell temp
+		wr32(RAM_DL + (index+=4), vertex2ii(118, 196, 30, 'o'));
+		wr32(RAM_DL + (index+=4), restore_context());
+		wr32(RAM_DL + (index+=4), save_context());
+		wr32(RAM_DL + (index+=4), color_rgb(255, 255, 255));
+		wr32(RAM_DL + (index+=4), vertex2ii(10, 52, 31, 'U'));
+		wr32(RAM_DL + (index+=4), vertex2ii(40, 65, 30, 't'));
+		wr32(RAM_DL + (index+=4), vertex2ii(55, 52, 31, '='));
+		wr32(RAM_DL + (index+=4), vertex2ii(80, 52, 31, '1'));
+		wr32(RAM_DL + (index+=4), vertex2ii(102, 52, 31, '3'));
+		wr32(RAM_DL + (index+=4), vertex2ii(126, 52, 31, '8'));
+		wr32(RAM_DL + (index+=4), vertex2ii(151, 52, 31, 'V'));
+		wr32(RAM_DL + (index+=4), restore_context());
+
+		wr32(RAM_DL + (index+=4), display());
+		wr8(REG_DLSWAP, DLSWAP_FRAME);
 	}
 }
 
@@ -264,7 +617,7 @@ void DashboardUpdate(uint32 speed, uint32 power, uint32 battery_voltage, uint32 
 	uint16 height_offset, width_offset;
 	uint16 limited_temp;
 	uint32 power_kw;
-	index = 0;
+	uint32 index = 0;
 	//input value tests
 	if(battery_percent > 100U){
 		battery_percent = 100U;

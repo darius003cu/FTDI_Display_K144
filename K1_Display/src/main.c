@@ -102,7 +102,8 @@ int main(void)
 #if (MCU_PRECOMPILE_SUPPORT == STD_ON)
 	Mcu_Init(NULL_PTR);
 #elif (MCU_PRECOMPILE_SUPPORT == STD_OFF)
-	Mcu_Init(&Mcu_Config_VS_0);
+
+Mcu_Init(&Mcu_Config_VS_0);
 #endif /* (MCU_PRECOMPILE_SUPPORT == STD_ON) */
 
 	/* Initialize the clock tree and apply PLL as system clock */
@@ -120,38 +121,14 @@ int main(void)
 	/* Initialize all pins using the Port driver */
 	Port_Init(NULL_PTR);
 	Spi_Init(NULL_PTR);
-	volatile int i=0;
 
 	DisplayInit();
 	while(1){
-		i = 0;
-		while(i<700){
-			if(i >= 100 && i < 200)
-			{
-				DashboardTest(15);
-			}
-			else if(i >= 200 && i < 400)
-			{
-				DashboardTest(21);
-			}
-			else if(i >= 400 && i < 500)
-			{
-				DashboardTest(26);
-			}
-			else if(i >= 500 && i < 600)
-			{
-				DashboardTest(29);
-			}
-			else
-			{
-				DashboardTest(0);
-			}
-			i++;
-		}
+	newDashboardTest();
 	}
-
 }
 
+//TODO: Do the necessary defines for the battery space (Borders, filling, etc.) for easier use
 
 #ifdef __cplusplus
 }
